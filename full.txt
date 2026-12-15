@@ -1,0 +1,2187 @@
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+                         PHARMACY INVENTORY &
+                       SALES MANAGEMENT SYSTEM
+                       DATABASE MANAGEMENT
+                          DATABASE          SYSTEMS
+                                   MANAGEMENT SYSTEMS— PROJECTPHASE
+                                                     — PROJECT PHASES
+                                                                    1 1-3
+
+
+
+
+                                                CASE STUDY DOCUMENT
+
+
+               A realistic and manageable database for a small retail pharmacy. The scope focuses on medicine
+                                    inventory, suppliers, purchases, customers and sales.
+
+
+
+
+          Student Name                            DHERAJ SHARMA
+
+          Roll No.                                   2510993619
+
+          Section                                       G-14
+
+          Domain Chosen                         Pharmacy Management
+
+          Submission                             Phase 1 — Case Study
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                                    Page 1
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 1. PROJECT TITLE
+ Pharmacy Inventory & Sales Management System
+ • A database system for managing the day-to-day records of a small retail pharmacy.
+
+ • The system manages medicine information, stock batches, suppliers, purchases, customers and sales.
+
+ • The scope is intentionally focused so that the later ER model and SQL implementation remain clear and achievable.
+
+ 2. SYSTEM OVERVIEW
+ Purpose
+ • Maintain accurate records of medicines available in the pharmacy.
+
+ • Track medicine batches, quantities and expiry dates.
+
+ • Maintain supplier information and record medicines received through purchases.
+
+ • Record customer sales and the medicines included in each sale.
+
+ • Provide basic stock information such as current quantity and low-stock status.
+
+ • Maintain employee information for staff members who operate the pharmacy.
+
+ • Store transaction dates, quantities and prices needed for simple reports.
+
+ • Reduce duplicate data by separating reusable information such as categories and suppliers.
+
+ Users
+ • Pharmacist / pharmacy staff — manages medicines, stock, purchases and sales.
+
+ • Pharmacy manager — reviews suppliers, employees, stock and transaction information.
+
+ Major activities
+ • Add or update medicine information.
+
+ • Register suppliers and employees.
+
+ • Record purchases and received batches.
+
+ • Create sales for customers and record medicines sold.
+
+ • Increase stock when purchased and reduce stock when sold.
+
+ • Identify expired or low-stock batches.
+
+ Scope included
+ • Medicine catalogue and categories.
+
+ • Batch-wise stock and expiry tracking.
+
+ • Supplier and purchase management.
+
+ • Customer and sales management.
+
+ • Employee records.
+
+ • Basic stock and transaction reporting.
+
+ Scope deliberately excluded
+ • Online ordering and home delivery.
+
+ • Doctor consultation and laboratory services.
+
+ • Payment gateway integration.
+
+ • Barcode hardware integration.
+
+ • Complex prescription processing.
+
+ • Multi-branch pharmacy management.
+
+
+Pharmacy Inventory & Sales Management System                                                                           Page 2
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 3. REAL-WORLD REFERENCES
+ Reference 1 — Tata 1mg
+ • Official website: https://www.1mg.com/
+
+ • Studied for medicine information, product categories and medicine-ordering concepts.
+
+ • The reference shows the need for structured, searchable medicine records.
+
+ • Only functional ideas were considered; no database design was copied.
+
+ Reference 2 — Apollo Pharmacy
+ • Official pharmacy information: https://www.apollo247.com/landing-page/apollo-pharmacy/apollopharmacy-stores.html
+
+ • Studied for pharmacy-store operations and organized pharmacy product information.
+
+ • Only functional ideas were considered; no database design was copied.
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                                          Page 3
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 4. ENTITIES AND ATTRIBUTES
+ The following 11 entities provide enough structure for a strong ER model without making the later implementation
+ unnecessarily complicated.
+  Entity             Purpose                       Primary attribute   Other attributes                                   Constraints
+
+  Employee           Stores staff members who      EmployeeID          FirstName, LastName [composite Name], Phone,       Status: Active/Inactive
+                     operate the pharmacy.                             Email, Role, Status
+
+  Customer           Stores customer details for   CustomerID          FirstName, LastName [composite Name], Phone,       CustomerID unique
+                     sales records.                                    Email
+
+  Supplier           Stores companies that         SupplierID          SupplierName, Phone, Email, Street, City, State,   SupplierName required
+                     provide medicines.                                PIN [composite Address]
+
+  Category           Groups medicines such as      CategoryID          CategoryName, Description                          CategoryName unique
+                     tablets, syrups and
+                     creams.
+
+  Manufacturer       Stores manufacturers          ManufacturerID      ManufacturerName, ContactEmail, ContactPhone       ManufacturerName
+                     reused by medicine                                                                                   unique
+                     records.
+
+  Medicine           Stores reusable master        MedicineID          MedicineName, GenericName, UnitPrice,              UnitPrice > 0;
+                     information for a medicine.                       ReorderLevel                                       ReorderLevel >= 0
+
+  Batch              Stores stock received for a   BatchID             BatchNumber, ManufactureDate, ExpiryDate,          Quantity >= 0; valid
+                     medicine with expiry                              Quantity, PurchasePrice                            dates
+                     details.
+
+  Purchase           Stores purchase               PurchaseID          PurchaseDate, SupplierID, EmployeeID,              Supplier + Employee
+                     transaction header.                               TotalAmount [derived]                              required
+
+  Purchae Item       Stores each medicine line     PurchaseItemID      PurchaseID, MedicineID, BatchID, Quantity,         Quantity > 0; price > 0
+                     in a purchase.                                    PurchasePrice
+
+  Sale               Stores customer sale          SaleID              SaleDate, CustomerID, EmployeeID, TotalAmount      Payment:
+                     transaction header.                               [derived], PaymentMethod                           Cash/Card/UPI
+
+  Sale Item          Stores each medicine line     SaleItemID          SaleID, MedicineID, BatchID, Quantity,             Quantity > 0; price > 0
+                     in a sale.                                        SellingPrice
+
+
+
+
+ Attribute considerations
+ • Composite: Employee/Customer Name can be FirstName + LastName; Supplier Address can be split into Street, City,
+ State and PIN.
+
+ • Derived: Purchase TotalAmount and Sale TotalAmount are calculated from their line items.
+
+ • Multivalued: No artificial multivalued attribute is introduced; this avoids unnecessary complexity.
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                                                                        Page 4
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 5. RELATIONSHIPS
+ Cardinality is written as (min,max). 0 = optional, 1 = mandatory, * = many.
+
+  #     Relationship       Both-side requirement                                       Cardinality / participation   Association data / rule
+
+  1     categorises        Medicine → exactly 1 Category; Category → 0..* Medicines.   Category 1 : M Medicine       Category is reusable.
+
+  2     manufactures       Medicine → exactly 1 Manufacturer; Manufacturer → 0..*      Manufacturer 1 : M            Manufacturer is reusable.
+                           Medicines.                                                  Medicine
+
+  3     stocks             Medicine → 0..* Batches; Batch → exactly 1 Medicine.        Medicine 1 : M Batch          Batch stores expiry and quantity.
+
+  4     supplies           Supplier → 0..* Purchases; Purchase → exactly 1 Supplier.   Supplier 1 : M Purchase       Supplier mandatory on purchase.
+
+  5     records            Employee → 0..* Purchases; Purchase → exactly 1             Employee 1 : M Purchase       Employee records transaction.
+                           Employee.
+
+  6     contains           Purchase → 1..* PurchaseItems; PurchaseItem → exactly 1     Purchase 1 : M                Line stores quantity and price.
+                           Purchase.                                                   PurchaseItem
+
+  7     references         Medicine → 0..* PurchaseItems; PurchaseItem → exactly 1     Medicine 1 : M                PurchaseItem carries
+                           Medicine.                                                   PurchaseItem                  quantity/price.
+
+  8     makes              Customer → 0..* Sales; Sale → exactly 1 Customer.           Customer 1 : M Sale           Customer kept for history.
+
+  9     processes          Employee → 0..* Sales; Sale → exactly 1 Employee.           Employee 1 : M Sale           Employee mandatory on sale.
+
+  10    contains           Sale → 1..* SaleItems; SaleItem → exactly 1 Sale.           Sale 1 : M SaleItem           Line stores quantity and price.
+
+  11    sells              Medicine → 0..* SaleItems; SaleItem → exactly 1 Medicine.   Medicine 1 : M SaleItem       SaleItem carries quantity/price.
+
+  12    uses               Batch → 0..* SaleItems; SaleItem → exactly 1 Batch.         Batch 1 : M SaleItem          Cannot sell more than available
+                                                                                                                     stock.
+
+
+
+
+ Important M:N relationships
+ • Purchase ↔ Medicine is M:N and is resolved by PurchaseItem, which carries Quantity and PurchasePrice.
+
+ • Sale ↔ Medicine is M:N and is resolved by SaleItem, which carries Quantity and SellingPrice.
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                                                                   Page 5
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 6. BUSINESS RULES
+ 1. Every medicine belongs to exactly one category and one manufacturer.
+
+ 2. A category may contain zero or many medicines.
+
+ 3. A manufacturer may manufacture zero or many medicines.
+
+ 4. A medicine may have many batches because the same medicine can be purchased at different times.
+
+ 5. Every batch belongs to exactly one medicine.
+
+ 6. Each supplier may have many purchases; each purchase comes from one supplier.
+
+ 7. Every purchase is recorded by one employee.
+
+ 8. Every purchase contains at least one purchase item.
+
+ 9. Each purchase item records medicine, batch, quantity and purchase price.
+
+ 10.    A customer may have many sales; each sale is associated with one customer.
+
+ 11.    Every sale is processed by one employee.
+
+ 12.    Every sale contains at least one sale item.
+
+ 13.    Each sale item records medicine, batch, quantity and selling price.
+
+ 14.    A sale cannot sell more units from a batch than its available quantity.
+
+ 15.    Expired batches cannot be selected for a normal sale.
+
+ 16.    Medicine quantity must never become negative.
+
+ 17.    Purchase and sale quantities must be greater than zero.
+
+ 18.    Payment method is restricted to Cash, Card or UPI.
+
+ 19.    Employee status is restricted to Active or Inactive.
+
+ 20.    A medicine at or below its ReorderLevel is considered low stock.
+
+ 21.    Purchase TotalAmount is derived from purchase items.
+
+ 22.    Sale TotalAmount is derived from sale items.
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                          Page 6
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 1
+
+
+
+
+ 7. SPECIAL CONSTRAINTS
+ Mandatory and integrity constraints
+ • Primary identifiers must be unique and non-null.
+
+ • Foreign-key references must point to existing records.
+
+ • A medicine cannot exist without a valid category and manufacturer.
+
+ • A purchase requires a supplier and employee.
+
+ • A sale requires a customer and employee under this project scope.
+
+ • Prices and monetary amounts cannot be negative.
+
+ Batch and expiry constraints
+ • Each Batch belongs to one Medicine.
+
+ • ExpiryDate must be later than ManufactureDate.
+
+ • Batch Quantity cannot be negative.
+
+ • Expired stock is not eligible for a normal sale.
+
+ • A batch record remains after its quantity reaches zero so history is retained.
+
+ Controlled values
+  Field                                   Allowed values / rule
+
+  Employee.Status                         Active, Inactive
+
+  Sale.PaymentMethod                      Cash, Card, UPI
+
+  Stock condition                         Available, Low Stock, Out of Stock or Expired — derived from quantity, reorder level and expiry
+
+
+
+
+Pharmacy Inventory & Sales Management System                                                                                                Page 7
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM                                                                                                                      DATABASE MANAGEMENT SYSTEMS • ER MODEL
+
+
+
+8. ENTITY–RELATIONSHIP (ER) MODEL
+Complete ER model based on the entities, attributes and relationships defined in Phase 1.
+
+
+                                                                     Manufacturer
+                          Category
+                                                             PK ManufacturerID
+                   PK CategoryID
+                                                             ManufacturerName (unique)
+                   CategoryName (unique)
+                                                             ContactEmail
+                   Description                         1
+                                                             ContactPhone
+                                                                                               1
+                                                                                                                                                      Batch
+                                                                                     manufactures           Medicine
+                                                             categorises
+                                                                                                                                              PK BatchID
+                                                                                                    N     PK MedicineID
+                                                                                                                                              BatchNumber
+                                                                                                    N     MedicineName     1   stocks
+                                                                                                                                              ManufactureDate
+                                                                                                          GenericName                   N
+                                                                                                                           1                  ExpiryDate
+                                                                                                          UnitPrice
+                                                                                                                                              Quantity              1
+                                                                                                          ReorderLevel
+                                                                                                                                              PurchasePrice
+                                                                           Purchase                               N referenced by           sold as                     uses
+                          Supplier                                                                                   1
+                                                                     PK PurchaseID                             Purchase Item                            Sale
+                    PK SupplierID                                                                                                                                                  N        Sale Item
+                                                1                    PurchaseDate                                                            PK SaleID                             N
+                                                                                                           PK PurchaseItemID
+                    SupplierName               supplies                                         1                                                                                      PK SaleItemID
+                                                             N       FK SupplierID
+                                                                                               contains    FK PurchaseID                     SaleDate
+                    Phone, Email                                                                    N                                                                    1             FK SaleID
+                                                                     FK EmployeeID                         FK MedicineID                     FK CustomerID
+                    Street, City, State, PIN                                                                                                                            contains   N   FK MedicineID
+                                                                     TotalAmount (derived)                 FK BatchID                        FK EmployeeID
+                                                                                                                                                                                       FK BatchID
+                                                                 N                                                                           TotalAmount (derived)
+                                                                                                           Quantity, PurchasePrice      N
+                                                                                                                                                                                       Quantity, SellingPrice
+                                                   records                                                                                   PaymentMethod
+
+
+                                               1                                                                                                 makes N
+                                                                                       processes                                                     1
+                         Employee
+                                                                                                                                                      Customer
+                    PK EmployeeID                  1
+                                                                                                                                             PK CustomerID
+                    FirstName, LastName
+                                                                                                                                             FirstName, LastName
+                    Phone, Email
+                                                                                                                                             Phone, Email
+                    Role, Status
+
+
+
+
+PK = Primary Key • FK = Foreign Key • Derived attributes are calculated from transaction items.                                                                  Pharmacy Inventory & Sales Management System | ER Model
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+
+
+
+        PHASE 2 — ER MODELING & RELATIONAL
+                      SCHEMA
+ Pharmacy Inventory & Sales Management System
+
+ This supplement completes the Phase 1 case study by adding relationship-wise ER models, an integrated relationship overview,
+ and a relational schema with data types, keys and constraints.
+
+
+
+      Deliverable                            Included in this supplement
+
+
+      Individual ER models                   12 relationship-by-relationship models
+
+
+      Integrated ER overview                 All entities and relationships summarized together
+
+
+      Relational schema                      11 tables with data types, PK/FK and constraints
+
+
+      Integrity rules                        CHECK, UNIQUE, NOT NULL and referential integrity notes
+
+
+
+
+ Notation: PK = primary key; FK = foreign key. Cardinality is shown as 1:N and minimum/maximum participation. “Total” means
+ mandatory participation; “partial” means optional participation. Derived totals are calculated from their line items.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                       Page 1
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ PART 1 — INDIVIDUAL ER MODELS
+ Each relationship from the Phase 1 relationship list is represented separately below. The entities, key/other attributes,
+ cardinality, participation and business rule are included for each model.
+
+
+ R1. Category — CATEGORISES — Medicine
+ A category may classify zero or many medicines; every medicine belongs to exactly one category.
+
+
+
+
+                 CATEGORY                                                                                                         MEDICINE
+
+
+
+                                                 1                                                          N
+                                                                        categorises
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK CategoryID                                                                                                  PK MedicineID
+    CategoryName (UNIQUE)                                                                                          MedicineName
+    Description                                                                                                    GenericName
+                                                                                                                   UnitPrice
+                                                                                                                   ReorderLevel
+                                                                                                                   FK CategoryID
+                                                                                                                   FK ManufacturerID
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                            Page 2
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R2. Manufacturer — MANUFACTURES — Medicine
+ A manufacturer may manufacture zero or many medicines; every medicine has one manufacturer.
+
+
+
+
+             MANUFACTURER                                                                                                         MEDICINE
+
+
+
+                                                 1                                                          N
+                                                                       manufactures
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK ManufacturerID                                                                                              PK MedicineID
+    ManufacturerName (UNIQUE)                                                                                      MedicineName
+    ContactEmail                                                                                                   GenericName
+    ContactPhone                                                                                                   UnitPrice
+                                                                                                                   ReorderLevel
+                                                                                                                   FK CategoryID
+                                                                                                                   FK ManufacturerID
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                            Page 3
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R3. Medicine — STOCKS — Batch
+ One medicine can have many batches; each batch belongs to exactly one medicine.
+
+
+
+
+                    MEDICINE                                                                                                         BATCH
+
+
+
+                                                 1                                                          N
+                                                                           stocks
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK MedicineID                                                                                                  PK BatchID
+    MedicineName                                                                                                   BatchNumber
+    GenericName                                                                                                    ManufactureDate
+    UnitPrice                                                                                                      ExpiryDate
+    ReorderLevel                                                                                                   Quantity
+                                                                                                                   PurchasePrice
+                                                                                                                   FK MedicineID
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                            Page 4
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R4. Supplier — SUPPLIES — Purchase
+ A supplier can be associated with many purchases; each purchase has one supplier.
+
+
+
+
+                   SUPPLIER                                                                                                       PURCHASE
+
+
+
+                                                 1                                                          N
+                                                                          supplies
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK SupplierID                                                                                                  PK PurchaseID
+    SupplierName                                                                                                   PurchaseDate
+    Phone                                                                                                          TotalAmount (derived)
+    Email                                                                                                          FK SupplierID
+    Street, City, State, PIN                                                                                       FK EmployeeID
+
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                            Page 5
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R5. Employee — RECORDS — Purchase
+ An employee can record many purchases; each purchase is recorded by one employee.
+
+
+
+
+                 EMPLOYEE                                                                                                         PURCHASE
+
+
+
+                                                 1                                                          N
+                                                                           records
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK EmployeeID                                                                                                  PK PurchaseID
+    FirstName, LastName                                                                                            PurchaseDate
+    Phone                                                                                                          TotalAmount (derived)
+    Email                                                                                                          FK SupplierID
+    Role                                                                                                           FK EmployeeID
+    Status
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                            Page 6
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R6. Purchase — CONTAINS — Purchase Item
+ Every purchase contains one or more purchase items; each purchase item belongs to one purchase.
+
+
+
+
+                 PURCHASE                                                                                                   PURCHASE ITEM
+
+
+
+                                                 1                                                          N
+                                                                          contains
+                                                (1..N) total                                        (1..1) total
+
+
+
+
+    PK PurchaseID                                                                                                  PK PurchaseItemID
+    PurchaseDate                                                                                                   FK PurchaseID
+    FK SupplierID                                                                                                  FK MedicineID
+    FK EmployeeID                                                                                                  FK BatchID
+    TotalAmount (derived)                                                                                          Quantity
+                                                                                                                   PurchasePrice
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                           Page 7
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R7. Medicine — REFERENCED BY — Purchase Item
+ A medicine can appear in many purchase items; each purchase item references one medicine.
+
+
+
+
+                    MEDICINE                                                                                                PURCHASE ITEM
+
+
+
+                                                 1                                                          N
+                                                                       referenced by
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK MedicineID                                                                                                  PK PurchaseItemID
+    MedicineName                                                                                                   FK PurchaseID
+    GenericName                                                                                                    FK MedicineID
+    UnitPrice                                                                                                      FK BatchID
+    ReorderLevel                                                                                                   Quantity
+                                                                                                                   PurchasePrice
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                           Page 8
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R8. Customer — MAKES — Sale
+ A customer may make zero or many sales; each sale is associated with one customer.
+
+
+
+
+                 CUSTOMER                                                                                                           SALE
+
+
+
+                                                 1                                                          N
+                                                                           makes
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK CustomerID                                                                                                  PK SaleID
+    FirstName, LastName                                                                                            SaleDate
+    Phone                                                                                                          TotalAmount (derived)
+    Email                                                                                                          PaymentMethod
+                                                                                                                   FK CustomerID
+                                                                                                                   FK EmployeeID
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                          Page 9
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R9. Employee — PROCESSES — Sale
+ An employee may process zero or many sales; each sale is processed by one employee.
+
+
+
+
+                 EMPLOYEE                                                                                                           SALE
+
+
+
+                                                 1                                                          N
+                                                                         processes
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK EmployeeID                                                                                                  PK SaleID
+    FirstName, LastName                                                                                            SaleDate
+    Phone                                                                                                          TotalAmount (derived)
+    Email                                                                                                          PaymentMethod
+    Role                                                                                                           FK CustomerID
+    Status                                                                                                         FK EmployeeID
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                          Page 10
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R10. Sale — CONTAINS — Sale Item
+ Every sale contains one or more sale items; each sale item belongs to one sale.
+
+
+
+
+                     SALE                                                                                                         SALE ITEM
+
+
+
+                                                 1                                                          N
+                                                                          contains
+                                                (1..N) total                                        (1..1) total
+
+
+
+
+    PK SaleID                                                                                                      PK SaleItemID
+    SaleDate                                                                                                       FK SaleID
+    FK CustomerID                                                                                                  FK MedicineID
+    FK EmployeeID                                                                                                  FK BatchID
+    TotalAmount (derived)                                                                                          Quantity
+    PaymentMethod                                                                                                  SellingPrice
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                             Page 11
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R11. Medicine — SELLS AS — Sale Item
+ A medicine can appear in many sale items; each sale item refers to one medicine.
+
+
+
+
+                    MEDICINE                                                                                                      SALE ITEM
+
+
+
+                                                 1                                                          N
+                                                                           sells as
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK MedicineID                                                                                                  PK SaleItemID
+    MedicineName                                                                                                   FK SaleID
+    GenericName                                                                                                    FK MedicineID
+    UnitPrice                                                                                                      FK BatchID
+    ReorderLevel                                                                                                   Quantity
+                                                                                                                   SellingPrice
+
+
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                             Page 12
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ R12. Batch — USES — Sale Item
+ A batch can be used by many sale items; each sale item uses one batch.
+
+
+
+
+                      BATCH                                                                                                       SALE ITEM
+
+
+
+                                                 1                                                          N
+                                                                             uses
+                                                (0..N) partial                                      (1..1) total
+
+
+
+
+    PK BatchID                                                                                                     PK SaleItemID
+    BatchNumber                                                                                                    FK SaleID
+    ManufactureDate                                                                                                FK MedicineID
+    ExpiryDate                                                                                                     FK BatchID
+    Quantity                                                                                                       Quantity
+    PurchasePrice                                                                                                  SellingPrice
+    FK MedicineID
+                                 Cardinality and participation are shown at both ends; attributes are listed below each entity.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                             Page 13
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ PART 1B — INTEGRATED ER RELATIONSHIP OVERVIEW
+ The existing integrated ER diagram on page 8 of the original document is retained. This relationship index provides a readable
+ cross-check of all connections and cardinalities in the complete model.
+
+      #     Entity A                  Relationship            Entity B           Cardinality     Participation (A / B)
+
+      1     Category                  categorises             Medicine           1:N             partial / total
+
+      2     Manufacturer              manufactures            Medicine           1:N             partial / total
+
+      3     Medicine                  stocks                  Batch              1:N             partial / total
+
+      4     Supplier                  supplies                Purchase           1:N             partial / total
+
+      5     Employee                  records                 Purchase           1:N             partial / total
+
+      6     Purchase                  contains                Purchase Item      1:N             total / total
+
+      7     Medicine                  referenced by           Purchase Item      1:N             partial / total
+
+      8     Customer                  makes                   Sale               1:N             partial / total
+
+      9     Employee                  processes               Sale               1:N             partial / total
+
+      10    Sale                      contains                Sale Item          1:N             total / total
+
+      11    Medicine                  sells as                Sale Item          1:N             partial / total
+
+      12    Batch                     uses                    Sale Item          1:N             partial / total
+
+
+
+ Important: Purchase ↔ Medicine and Sale ↔ Medicine are conceptual M:N relationships resolved in the relational design by
+ PurchaseItem and SaleItem, respectively. These line-item tables store quantity and transaction-specific price.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                          Page 14
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ PART 2 — RELATIONAL DATABASE SCHEMA
+ The following MySQL-compatible table design translates the 11 Phase 1 entities into relational tables. IDs use INT, names and
+ contact details use VARCHAR, dates use DATE/DATETIME, and prices use DECIMAL to avoid floating-point currency errors.
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                         Page 15
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ Employee
+      Column                       Data type                        Key / constraint / relationship
+
+      EmployeeID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      FirstName                    VARCHAR(50)                      NOT NULL
+
+      LastName                     VARCHAR(50)                      NOT NULL
+
+      Phone                        VARCHAR(20)                      NULL
+
+      Email                        VARCHAR(120)                     UNIQUE, NULL
+
+      Role                         VARCHAR(40)                      NOT NULL
+
+      Status                       ENUM('Active','Inactive')        NOT NULL DEFAULT 'Active'
+
+
+
+ Customer
+      Column                       Data type                        Key / constraint / relationship
+
+      CustomerID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      FirstName                    VARCHAR(50)                      NOT NULL
+
+      LastName                     VARCHAR(50)                      NOT NULL
+
+      Phone                        VARCHAR(20)                      NULL
+
+      Email                        VARCHAR(120)                     UNIQUE, NULL
+
+
+
+ Supplier
+      Column                       Data type                        Key / constraint / relationship
+
+      SupplierID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      SupplierName                 VARCHAR(120)                     NOT NULL
+
+      Phone                        VARCHAR(20)                      NULL
+
+      Email                        VARCHAR(120)                     NULL
+
+      Street                       VARCHAR(120)                     NULL
+
+      City                         VARCHAR(60)                      NULL
+
+      State                        VARCHAR(60)                      NULL
+
+      PIN                          VARCHAR(10)                      NULL
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                     Page 16
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ Category
+      Column                       Data type                        Key / constraint / relationship
+
+      CategoryID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      CategoryName                 VARCHAR(80)                      NOT NULL, UNIQUE
+
+      Description                  VARCHAR(255)                     NULL
+
+
+
+ Manufacturer
+      Column                       Data type                        Key / constraint / relationship
+
+      ManufacturerID               INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      ManufacturerName             VARCHAR(120)                     NOT NULL, UNIQUE
+
+      ContactEmail                 VARCHAR(120)                     NULL
+
+      ContactPhone                 VARCHAR(20)                      NULL
+
+
+
+ Medicine
+      Column                       Data type                        Key / constraint / relationship
+
+      MedicineID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      MedicineName                 VARCHAR(120)                     NOT NULL
+
+      GenericName                  VARCHAR(120)                     NULL
+
+      UnitPrice                    DECIMAL(10,2)                    NOT NULL, CHECK (UnitPrice > 0)
+
+      ReorderLevel                 INT                              NOT NULL DEFAULT 0, CHECK (ReorderLevel >= 0)
+
+      CategoryID                   INT                              NOT NULL, FK → Category(CategoryID)
+
+      ManufacturerID               INT                              NOT NULL, FK → Manufacturer(ManufacturerID)
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                   Page 17
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ Batch
+      Column                       Data type                        Key / constraint / relationship
+
+      BatchID                      INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      BatchNumber                  VARCHAR(60)                      NOT NULL
+
+      ManufactureDate              DATE                             NOT NULL
+
+      ExpiryDate                   DATE                             NOT NULL, CHECK (ExpiryDate > ManufactureDate)
+
+      Quantity                     INT                              NOT NULL DEFAULT 0, CHECK (Quantity >= 0)
+
+      PurchasePrice                DECIMAL(10,2)                    NOT NULL, CHECK (PurchasePrice >= 0)
+
+      MedicineID                   INT                              NOT NULL, FK → Medicine(MedicineID)
+
+      UNIQUE                       (MedicineID, BatchNumber)        Prevents duplicate batch number for a medicine
+
+
+
+ Purchase
+      Column                       Data type                        Key / constraint / relationship
+
+      PurchaseID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      PurchaseDate                 DATETIME                         NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+      SupplierID                   INT                              NOT NULL, FK → Supplier(SupplierID)
+
+      EmployeeID                   INT                              NOT NULL, FK → Employee(EmployeeID)
+
+      TotalAmount                  DECIMAL(12,2)                    Derived: SUM(PurchaseItem.Quantity ×
+                                                                    PurchaseItem.PurchasePrice); calculate in query/view
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                          Page 18
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ PurchaseItem
+      Column                       Data type                        Key / constraint / relationship
+
+      PurchaseItemID               INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      PurchaseID                   INT                              NOT NULL, FK → Purchase(PurchaseID)
+
+      MedicineID                   INT                              NOT NULL, FK → Medicine(MedicineID)
+
+      BatchID                      INT                              NOT NULL, FK → Batch(BatchID)
+
+      Quantity                     INT                              NOT NULL, CHECK (Quantity > 0)
+
+      PurchasePrice                DECIMAL(10,2)                    NOT NULL, CHECK (PurchasePrice > 0)
+
+
+
+ Sale
+      Column                       Data type                        Key / constraint / relationship
+
+      SaleID                       INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      SaleDate                     DATETIME                         NOT NULL DEFAULT CURRENT_TIMESTAMP
+
+      CustomerID                   INT                              NOT NULL, FK → Customer(CustomerID)
+
+      EmployeeID                   INT                              NOT NULL, FK → Employee(EmployeeID)
+
+      TotalAmount                  DECIMAL(12,2)                    Derived: SUM(SaleItem.Quantity × SaleItem.SellingPrice); calculate
+                                                                    in query/view
+
+      PaymentMethod                ENUM('Cash','Card','UPI')        NOT NULL
+
+
+
+ SaleItem
+      Column                       Data type                        Key / constraint / relationship
+
+      SaleItemID                   INT                              PK, AUTO_INCREMENT, NOT NULL
+
+      SaleID                       INT                              NOT NULL, FK → Sale(SaleID)
+
+      MedicineID                   INT                              NOT NULL, FK → Medicine(MedicineID)
+
+      BatchID                      INT                              NOT NULL, FK → Batch(BatchID)
+
+      Quantity                     INT                              NOT NULL, CHECK (Quantity > 0)
+
+      SellingPrice                 DECIMAL(10,2)                    NOT NULL, CHECK (SellingPrice > 0)
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                                        Page 19
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 2
+
+ SCHEMA RELATIONSHIPS & INTEGRITY RULES
+ Foreign-key relationships
+ • Medicine.CategoryID → Category.CategoryID (one category to many medicines).
+
+ • Medicine.ManufacturerID → Manufacturer.ManufacturerID (one manufacturer to many medicines).
+
+ • Batch.MedicineID → Medicine.MedicineID (one medicine to many batches).
+
+ • Purchase.SupplierID → Supplier.SupplierID; Purchase.EmployeeID → Employee.EmployeeID.
+
+ • PurchaseItem.PurchaseID → Purchase.PurchaseID; PurchaseItem.MedicineID → Medicine.MedicineID;
+ PurchaseItem.BatchID → Batch.BatchID.
+
+ • Sale.CustomerID → Customer.CustomerID; Sale.EmployeeID → Employee.EmployeeID.
+
+ • SaleItem.SaleID → Sale.SaleID; SaleItem.MedicineID → Medicine.MedicineID; SaleItem.BatchID → Batch.BatchID.
+
+
+ Business and integrity constraints
+ • Primary keys uniquely identify each row and are NOT NULL. Foreign keys must reference existing parent rows; use InnoDB for
+ referential integrity.
+
+ • Category.CategoryName and Manufacturer.ManufacturerName are UNIQUE. SupplierName is required. Email fields are
+ optional; when present, Employee.Email and Customer.Email are unique.
+
+ • Medicine.UnitPrice must be greater than zero; Medicine.ReorderLevel and Batch.Quantity cannot be negative.
+
+ • Batch.ExpiryDate must be later than Batch.ManufactureDate. Expired batches must not be used for normal sales.
+
+ • PurchaseItem.Quantity and SaleItem.Quantity must be greater than zero. Monetary prices must be non-negative; line prices
+ should be stored at transaction time.
+
+ • Sale.PaymentMethod is restricted to Cash, Card or UPI. Employee.Status is restricted to Active or Inactive.
+
+ • Purchase.TotalAmount and Sale.TotalAmount are derived values; preferably calculate them in queries or views instead of
+ manually storing duplicate values.
+
+ • A sale must not reduce Batch.Quantity below zero and must not sell expired stock. These cross-row / date-sensitive rules
+ require transaction logic, triggers, or application-level validation in addition to simple CHECK constraints.
+
+ • Each Purchase and Sale must contain at least one line item. This rule is enforced by transaction/application logic because a
+ simple foreign key cannot require a parent to have a child row.
+
+
+
+ Implementation note
+ The schema is designed to match the Phase 1 scope. MySQL versions differ in enforcement of CHECK constraints; verify
+ support in the target server. The derived totals are described as query/view calculations to avoid inconsistent duplicated totals.
+ For PurchaseItem and SaleItem, application logic should also validate that the selected Batch belongs to the selected Medicine.
+
+
+
+ Phase 2 deliverables checklist
+      Deliverable                                                   Status in completed document
+
+      12 individual relationship-wise ER models                     Included in supplement
+
+      Entities, relationship names and attributes                   Included
+
+      Cardinality and participation constraints                     Included per relationship
+
+      Integrated ER diagram retained from original PDF              Included on original page 8; index added
+
+      Relational schema with data types, PK/FK and constraints      Included
+
+      Referential integrity and business rules                      Included
+
+
+
+
+Pharmacy Inventory & Sales Management System | Phase 2 Supplement                                                             Page 20
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+  PHARMACY INVENTORY & SALES MANAGEMENT
+  SYSTEM
+
+  DATABASE MANAGEMENT SYSTEMS • PROJECT
+  PHASE 3
+
+  DATABASE NORMALIZATION AND TABLE
+  IMPLEMENTATION
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   PHASE 3 — SCOPE AND ORIGINAL RELATION
+
+The existing Phase 2 model has 11 entities: Employee, Customer, Supplier, Category, Manufacturer,
+Medicine, Batch, Purchase, PurchaseItem, Sale and SaleItem. This phase keeps those entities, identifiers,
+relationships, and business rules. Derived purchase and sale totals remain calculated from their line items, as
+specified in Phase 2.
+
+
+
+   1. ORIGINAL COMBINED RELATION WITH ALL ATTRIBUTES
+
+For the required dependency analysis, the universal relation U is the conceptual combination of the existing
+relations. It represents a transaction line with its applicable purchase or sale context; attributes from the other
+transaction type are inapplicable for that row. This is an analysis device, not a proposed physical table.
+
+U(EmployeeID, FirstName, LastName, Phone, EmployeeEmail, Role, Status, CustomerID,
+CustomerFirstName, CustomerLastName, CustomerPhone, CustomerEmail, SupplierID, SupplierName,
+SupplierPhone, SupplierEmail, Street, City, State, PIN, CategoryID, CategoryName, Description,
+ManufacturerID, ManufacturerName, ContactEmail, ContactPhone, MedicineID, MedicineName,
+GenericName, UnitPrice, ReorderLevel, BatchID, BatchNumber, ManufactureDate, ExpiryDate, Quantity,
+BatchPurchasePrice, PurchaseID, PurchaseDate, PurchaseSupplierID, PurchaseEmployeeID,
+PurchaseItemID, PurchaseMedicineID, PurchaseBatchID, PurchaseQuantity, PurchaseItemPrice, SaleID,
+SaleDate, SaleCustomerID, SaleEmployeeID, PaymentMethod, SaleItemID, SaleMedicineID, SaleBatchID,
+SaleQuantity, SellingPrice).
+
+The physical design remains the 11 Phase 2 tables. Purchase TotalAmount and Sale TotalAmount are
+derived and intentionally excluded from stored attributes.
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   2. FUNCTIONAL DEPENDENCIES
+
+The FDs below follow the Phase 1 rules and Phase 2 schema. They describe identifier-based rules; optional
+contact fields do not determine identities.
+
+EmployeeID -> FirstName, LastName, Phone, EmployeeEmail, Role, Status
+
+CustomerID -> CustomerFirstName, CustomerLastName, CustomerPhone, CustomerEmail
+
+SupplierID -> SupplierName, SupplierPhone, SupplierEmail, Street, City, State, PIN
+
+CategoryID -> CategoryName, Description
+
+ManufacturerID -> ManufacturerName, ContactEmail, ContactPhone
+
+MedicineID -> MedicineName, GenericName, UnitPrice, ReorderLevel, CategoryID, ManufacturerID
+
+BatchID -> BatchNumber, ManufactureDate, ExpiryDate, Quantity, BatchPurchasePrice, MedicineID
+
+(MedicineID, BatchNumber) -> BatchID, ManufactureDate, ExpiryDate, Quantity, BatchPurchasePrice (unique
+constraint in Phase 2)
+
+PurchaseID -> PurchaseDate, PurchaseSupplierID, PurchaseEmployeeID
+
+PurchaseItemID -> PurchaseID, PurchaseMedicineID, PurchaseBatchID, PurchaseQuantity,
+PurchaseItemPrice
+
+SaleID -> SaleDate, SaleCustomerID, SaleEmployeeID, PaymentMethod
+
+SaleItemID -> SaleID, SaleMedicineID, SaleBatchID, SaleQuantity, SellingPrice
+
+Business-rule notes: each header belongs to one required parent employee and supplier/customer; each line
+belongs to one header and references one medicine and batch; batch numbers are unique within a medicine.
+The model does not state that a medicine name, phone, email or supplier name is unique (except where
+Phase 2 explicitly says so). Purchase and sale totals are sums of line amount and are derived, not
+independent stored facts.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   3. ATTRIBUTE CLOSURES
+
+For compactness, closures are shown for each identifier determinant in the corresponding entity relation. The
+closure in each case includes every attribute of that entity relation. These calculations also show why an
+identifier determines its row.
+
+Employee: {EmployeeID}+ = {EmployeeID, FirstName, LastName, Phone, Email, Role, Status}.
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+Customer: {CustomerID}+ = {CustomerID, FirstName, LastName, Phone, Email}.
+
+Supplier: {SupplierID}+ = {SupplierID, SupplierName, Phone, Email, Street, City, State, PIN}.
+
+Category: {CategoryID}+ = {CategoryID, CategoryName, Description}.
+
+Manufacturer: {ManufacturerID}+ = {ManufacturerID, ManufacturerName, ContactEmail, ContactPhone}.
+
+Medicine: {MedicineID}+ = {MedicineID, MedicineName, GenericName, UnitPrice, ReorderLevel, CategoryID,
+ManufacturerID}.
+
+Batch: {BatchID}+ = {BatchID, BatchNumber, ManufactureDate, ExpiryDate, Quantity, PurchasePrice,
+MedicineID}.
+
+Purchase: {PurchaseID}+ = {PurchaseID, PurchaseDate, SupplierID, EmployeeID}.
+
+PurchaseItem: {PurchaseItemID}+ = {PurchaseItemID, PurchaseID, MedicineID, BatchID, Quantity,
+PurchasePrice}.
+
+Sale: {SaleID}+ = {SaleID, SaleDate, CustomerID, EmployeeID, PaymentMethod}.
+
+SaleItem: {SaleItemID}+ = {SaleItemID, SaleID, MedicineID, BatchID, Quantity, SellingPrice}.
+
+Alternate Batch key: {MedicineID, BatchNumber}+ = {MedicineID, BatchNumber, BatchID, ManufactureDate,
+ExpiryDate, Quantity, PurchasePrice}. Neither MedicineID nor BatchNumber alone is stated to identify a
+batch.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   4. CANDIDATE KEYS
+
+Candidate keys in each physical relation are the declared identifiers below. Each determines all attributes in
+its relation by the FDs and is minimal because no proper subset of a single identifier can identify a row.
+
+Employee: EmployeeID
+
+Customer: CustomerID
+
+Supplier: SupplierID
+
+Category: CategoryID; CategoryName is also a candidate key (UNIQUE and NOT NULL).
+
+Manufacturer: ManufacturerID; ManufacturerName is also a candidate key (UNIQUE and NOT NULL).
+
+Medicine: MedicineID
+
+Batch: BatchID; (MedicineID, BatchNumber) is an alternate composite candidate key under the UNIQUE
+constraint and required columns.
+
+Purchase: PurchaseID
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+PurchaseItem: PurchaseItemID
+
+Sale: SaleID
+
+SaleItem: SaleItemID
+
+Candidate key = minimal unique identifier. Primary key = the candidate key selected as the table’s main
+identifier; here the Phase 2 ID is selected except for the unique alternate keys noted above. A superkey is any
+candidate key plus zero or more attributes. For U, keys are transaction-family-specific: PurchaseItemID
+identifies a purchase-line instance and SaleItemID identifies a sale-line instance. Because U is an analytical
+union with inapplicable fields, those keys are not interpreted as one global physical key; the physical schema
+correctly keeps the two line relations separate.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   5. NORMALIZATION: 1NF THROUGH 3NF
+
+1NF — Starting point and result: U is considered with atomic values. Names and address parts are already
+split into FirstName/LastName and Street/City/State/PIN in Phase 2. Each transaction line has one medicine,
+batch, quantity and price; repeating medicine lists are represented by separate line rows. The 11 physical
+relations therefore satisfy 1NF.
+
+2NF — Dependency addressed: a flattened transaction relation repeats employee, supplier/customer,
+medicine and header facts on every line. Where a composite transaction-line identifier is used, many facts
+depend only on a component such as PurchaseID, SaleID or MedicineID, creating partial dependencies. Split
+reusable/header facts into the existing entity tables and transaction line facts into PurchaseItem and SaleItem.
+Each physical table uses a single-column primary key, so it has no partial dependency on a proper subset of
+its key. Batch retains its declared alternate composite key; its non-key attributes depend on the full pair
+(MedicineID, BatchNumber).
+
+3NF — Dependency addressed: transitive chains include PurchaseItemID -> PurchaseID ->
+PurchaseDate/SupplierID/EmployeeID; SaleItemID -> SaleID -> SaleDate/CustomerID/EmployeeID; BatchID
+-> MedicineID -> Medicine descriptive attributes; MedicineID -> CategoryID -> CategoryName; MedicineID ->
+ManufacturerID -> ManufacturerName. Keep each determinant’s attributes in its own table and use foreign
+keys from the referencing table. This is the Phase 2 relational design.
+
+The decomposition follows the existing ER relationships; no new business attributes or relationships are
+introduced.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   6. BCNF AND FINAL NORMALIZED SCHEMA
+
+BCNF check: in each relation, every non-trivial FD determinant is a candidate key. CategoryName and
+ManufacturerName are alternate candidate keys due to declared UNIQUE, NOT NULL constraints.
+(MedicineID, BatchNumber) is an alternate candidate key for Batch. No other uniqueness rule is assumed.
+Thus all 11 relations are in BCNF under the stated business rules.
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+Employee(EmployeeID PK, FirstName, LastName, Phone, Email UNIQUE NULL, Role, Status)
+
+Customer(CustomerID PK, FirstName, LastName, Phone, Email UNIQUE NULL)
+
+Supplier(SupplierID PK, SupplierName, Phone, Email, Street, City, State, PIN)
+
+Category(CategoryID PK, CategoryName UNIQUE, Description)
+
+Manufacturer(ManufacturerID PK, ManufacturerName UNIQUE, ContactEmail, ContactPhone)
+
+Medicine(MedicineID PK, MedicineName, GenericName, UnitPrice, ReorderLevel, CategoryID FK,
+ManufacturerID FK)
+
+Batch(BatchID PK, BatchNumber, ManufactureDate, ExpiryDate, Quantity, PurchasePrice, MedicineID FK;
+UNIQUE(MedicineID, BatchNumber))
+
+Purchase(PurchaseID PK, PurchaseDate, SupplierID FK, EmployeeID FK)
+
+PurchaseItem(PurchaseItemID PK, PurchaseID FK, MedicineID FK, BatchID FK, Quantity, PurchasePrice)
+
+Sale(SaleID PK, SaleDate, CustomerID FK, EmployeeID FK, PaymentMethod)
+
+SaleItem(SaleItemID PK, SaleID FK, MedicineID FK, BatchID FK, Quantity, SellingPrice)
+
+No table remains below BCNF. Totals remain derived as in Phase 2 and can be queried with SUM(line
+quantity × line price).
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   7. SQL CREATE TABLE STATEMENTS
+
+The following MySQL-compatible DDL implements the normalized relations. It retains Phase 2 types and
+integrity rules; totals are omitted because they are derived.
+
+CREATE TABLE Employee (EmployeeID INT AUTO_INCREMENT PRIMARY KEY, FirstName
+VARCHAR(50) NOT NULL, LastName VARCHAR(50) NOT NULL, Phone VARCHAR(20), Email
+VARCHAR(120) UNIQUE, Role VARCHAR(40) NOT NULL, Status ENUM('Active','Inactive') NOT NULL
+DEFAULT 'Active');
+
+CREATE TABLE Customer (CustomerID INT AUTO_INCREMENT PRIMARY KEY, FirstName VARCHAR(50)
+NOT NULL, LastName VARCHAR(50) NOT NULL, Phone VARCHAR(20), Email VARCHAR(120) UNIQUE);
+
+CREATE TABLE Supplier (SupplierID INT AUTO_INCREMENT PRIMARY KEY, SupplierName
+VARCHAR(120) NOT NULL, Phone VARCHAR(20), Email VARCHAR(120), Street VARCHAR(120), City
+VARCHAR(60), State VARCHAR(60), PIN VARCHAR(10));
+
+CREATE TABLE Category (CategoryID INT AUTO_INCREMENT PRIMARY KEY, CategoryName
+VARCHAR(80) NOT NULL UNIQUE, Description VARCHAR(255));
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+CREATE TABLE Manufacturer (ManufacturerID INT AUTO_INCREMENT PRIMARY KEY,
+ManufacturerName VARCHAR(120) NOT NULL UNIQUE, ContactEmail VARCHAR(120), ContactPhone
+VARCHAR(20));
+
+CREATE TABLE Medicine (MedicineID INT AUTO_INCREMENT PRIMARY KEY, MedicineName
+VARCHAR(120) NOT NULL, GenericName VARCHAR(120), UnitPrice DECIMAL(10,2) NOT NULL CHECK
+(UnitPrice > 0), ReorderLevel INT NOT NULL DEFAULT 0 CHECK (ReorderLevel >= 0), CategoryID INT NOT
+NULL, ManufacturerID INT NOT NULL, FOREIGN KEY (CategoryID) REFERENCES Category(CategoryID),
+FOREIGN KEY (ManufacturerID) REFERENCES Manufacturer(ManufacturerID));
+
+CREATE TABLE Batch (BatchID INT AUTO_INCREMENT PRIMARY KEY, BatchNumber VARCHAR(60)
+NOT NULL, ManufactureDate DATE NOT NULL, ExpiryDate DATE NOT NULL CHECK (ExpiryDate >
+ManufactureDate), Quantity INT NOT NULL DEFAULT 0 CHECK (Quantity >= 0), PurchasePrice
+DECIMAL(10,2) NOT NULL CHECK (PurchasePrice >= 0), MedicineID INT NOT NULL, UNIQUE
+(MedicineID, BatchNumber), FOREIGN KEY (MedicineID) REFERENCES Medicine(MedicineID));
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   7. SQL CREATE TABLE STATEMENTS (CONTINUED)
+
+CREATE TABLE Purchase (PurchaseID INT AUTO_INCREMENT PRIMARY KEY, PurchaseDate DATETIME
+NOT NULL DEFAULT CURRENT_TIMESTAMP, SupplierID INT NOT NULL, EmployeeID INT NOT NULL,
+FOREIGN KEY (SupplierID) REFERENCES Supplier(SupplierID), FOREIGN KEY (EmployeeID)
+REFERENCES Employee(EmployeeID));
+
+CREATE TABLE PurchaseItem (PurchaseItemID INT AUTO_INCREMENT PRIMARY KEY, PurchaseID INT
+NOT NULL, MedicineID INT NOT NULL, BatchID INT NOT NULL, Quantity INT NOT NULL CHECK (Quantity
+> 0), PurchasePrice DECIMAL(10,2) NOT NULL CHECK (PurchasePrice > 0), FOREIGN KEY (PurchaseID)
+REFERENCES Purchase(PurchaseID), FOREIGN KEY (MedicineID) REFERENCES Medicine(MedicineID),
+FOREIGN KEY (BatchID) REFERENCES Batch(BatchID));
+
+CREATE TABLE Sale (SaleID INT AUTO_INCREMENT PRIMARY KEY, SaleDate DATETIME NOT NULL
+DEFAULT CURRENT_TIMESTAMP, CustomerID INT NOT NULL, EmployeeID INT NOT NULL,
+PaymentMethod ENUM('Cash','Card','UPI') NOT NULL, FOREIGN KEY (CustomerID) REFERENCES
+Customer(CustomerID), FOREIGN KEY (EmployeeID) REFERENCES Employee(EmployeeID));
+
+CREATE TABLE SaleItem (SaleItemID INT AUTO_INCREMENT PRIMARY KEY, SaleID INT NOT NULL,
+MedicineID INT NOT NULL, BatchID INT NOT NULL, Quantity INT NOT NULL CHECK (Quantity > 0),
+SellingPrice DECIMAL(10,2) NOT NULL CHECK (SellingPrice > 0), FOREIGN KEY (SaleID) REFERENCES
+Sale(SaleID), FOREIGN KEY (MedicineID) REFERENCES Medicine(MedicineID), FOREIGN KEY (BatchID)
+REFERENCES Batch(BatchID));
+
+Note: Batch-to-Medicine consistency for each line and stock/expiry checks are cross-row or date-sensitive
+rules already identified in Phase 2; validate them in transaction/application logic.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+   8. SAMPLE SQL INSERTS
+
+These sample rows use explicit IDs so the examples remain easy to follow. Execute parent rows before
+dependent rows.
+
+INSERT INTO Employee (EmployeeID,FirstName,LastName,Role,Status) VALUES
+(1,'Asha','Sharma','Pharmacist','Active');
+
+INSERT INTO Customer (CustomerID,FirstName,LastName) VALUES (1,'Ravi','Kumar');
+
+INSERT INTO Supplier (SupplierID,SupplierName) VALUES (1,'City Pharma Supply');
+
+INSERT INTO Category (CategoryID,CategoryName) VALUES (1,'Tablets');
+
+INSERT INTO Manufacturer (ManufacturerID,ManufacturerName) VALUES (1,'Health Labs');
+
+INSERT INTO Medicine
+(MedicineID,MedicineName,GenericName,UnitPrice,ReorderLevel,CategoryID,ManufacturerID) VALUES
+(1,'Paracetamol 500 mg','Paracetamol',2.50,20,1,1);
+
+INSERT INTO Batch
+(BatchID,BatchNumber,ManufactureDate,ExpiryDate,Quantity,PurchasePrice,MedicineID) VALUES
+(1,'PAR-2026-01','2026-01-01','2027-12-31',100,1.20,1);
+
+INSERT INTO Purchase (PurchaseID,SupplierID,EmployeeID) VALUES (1,1,1);
+
+INSERT INTO PurchaseItem (PurchaseItemID,PurchaseID,MedicineID,BatchID,Quantity,PurchasePrice)
+VALUES (1,1,1,1,100,1.20);
+
+INSERT INTO Sale (SaleID,CustomerID,EmployeeID,PaymentMethod) VALUES (1,1,1,'UPI');
+
+INSERT INTO SaleItem (SaleItemID,SaleID,MedicineID,BatchID,Quantity,SellingPrice) VALUES
+(1,1,1,1,2,2.50);
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   9. VERIFICATION QUERIES AND LOSSLESSNESS
+
+Table and relationship checks:
+
+SHOW TABLES;
+
+SELECT s.SaleID, s.SaleDate, CONCAT(c.FirstName, ' ', c.LastName) AS Customer, CONCAT(e.FirstName,
+' ', e.LastName) AS Employee, si.MedicineID, si.BatchID, si.Quantity, si.SellingPrice, si.Quantity *
+si.SellingPrice AS LineAmount FROM Sale s JOIN Customer c ON c.CustomerID=s.CustomerID JOIN
+Employee e ON e.EmployeeID=s.EmployeeID JOIN SaleItem si ON si.SaleID=s.SaleID;
+DATABASE MANAGEMENT SYSTEMS • PROJECT PHASE 3
+
+SELECT p.PurchaseID, p.PurchaseDate, su.SupplierName, pi.MedicineID, pi.BatchID, pi.Quantity,
+pi.PurchasePrice, pi.Quantity * pi.PurchasePrice AS LineAmount FROM Purchase p JOIN Supplier su ON
+su.SupplierID=p.SupplierID JOIN PurchaseItem pi ON pi.PurchaseID=p.PurchaseID;
+
+SELECT SaleID, SUM(Quantity * SellingPrice) AS TotalAmount FROM SaleItem GROUP BY SaleID;
+
+SELECT PurchaseID, SUM(Quantity * PurchasePrice) AS TotalAmount FROM PurchaseItem GROUP BY
+PurchaseID;
+
+Constraint checks: attempt an insert with a missing referenced CustomerID or MedicineID and confirm MySQL
+rejects it; attempt a negative quantity or invalid payment method and confirm the CHECK/ENUM rule rejects it.
+These are verification procedures, not claims that screenshots were captured.
+
+Lossless join rationale: each decomposition separates attributes according to an existing determinant, and the
+determinant is retained as the primary key in its parent relation and as a foreign key in the referencing relation.
+Rejoining through those keys reconstructs the original entity and transaction-line facts without spurious
+matches, provided each line’s MedicineID agrees with its Batch.MedicineID. Dependency preservation: each
+listed FD is enforceable within its resulting table, including the alternate unique keys.
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM
+
+
+
+   10. FINAL NORMALIZATION STATUS
+
+All 11 tables satisfy 1NF, 2NF, 3NF and BCNF under the stated Phase 1 business rules and Phase 2
+constraints. Identifier determinants are candidate keys; declared unique names and the medicine/batch-
+number pair are alternate candidate keys. Foreign keys preserve the modeled relationships.
+
+The decomposition reduces repeated employee, customer, supplier, category, manufacturer, medicine, batch
+and transaction-header facts. It limits update anomalies and prevents line items from carrying inconsistent
+copies of their parent descriptions. Separate parent and child tables also support valid insertion and deletion
+of records while retaining transaction history.
+
+Implementation evidence in this report consists of SQL DDL, sample INSERT statements and verification
+queries. Run them in the target MySQL database and capture the requested screenshots of created tables
+and executed queries for submission.
+
+End of Phase 3 Supplement
+                    PHARMACY INVENTORY &
+                  SALES MANAGEMENT SYSTEM
+                    DATABASE MANAGEMENT SYSTEMS · PROJECT PHASE 4
+
+
+
+                          Submission of Applied Stored Programs in MySQL
+
+
+
+
+            Two cursor programs · two stored procedures · two functions · two triggers
+
+
+
+
+ Implementation note
+ This Phase 4 supplement uses the 11-table schema and business rules established in Phases 1–3. It is appended to the
+ existing Phase 3 report without changing its pages. Monetary totals are calculated from transaction lines; stock is tracked in
+ Batch.Quantity.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                      Page 1
+ Phase 4: Applied Stored Programs
+ Purpose and compatibility
+ The programs automate stock review, sale processing, purchase receiving, line-total calculations, and stock validation. Run
+ each CREATE statement in the same MySQL schema after the Phase 3 tables have been created. The examples assume
+ the sample rows already exist. These are executable program definitions; sample output is illustrative and should be
+ confirmed in the target MySQL server.
+
+ Exception handling in MySQL
+ Stored blocks declare handlers after local variables and before cursors/statements. NOT FOUND handlers terminate cursor
+ loops or report a missing SELECT ... INTO row. SQLEXCEPTION handlers roll back transactional work and either return a
+ controlled status or RESIGNAL the original database error. SIGNAL SQLSTATE '45000' raises a clear business-rule error.
+
+ Operational assumptions
+ SaleItem insert reduces Batch.Quantity through the AFTER INSERT trigger. The sale procedure therefore does not
+ decrement stock a second time. Purchase receiving inserts a PurchaseItem and increments its Batch.Quantity in the same
+ transaction. Keep each transaction procedure and its triggers together when installing this supplement.
+
+
+ Program index
+ 1. Cursor: low-stock medicine report
+ 2. Cursor: expiring-batch review
+ 3. Procedure: record a sale line
+ 4. Procedure: receive a purchase line
+ 5. Function: calculate sale total
+ 6. Function: classify medicine stock
+ 7. Trigger: validate and deduct sold stock
+ 8. Trigger: validate batch updates
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                   Page 2
+ 1. Cursor Program: Low-Stock Medicine Report
+ Aim
+ List each medicine whose total unexpired stock is at or below its reorder level, including medicines with no eligible batch
+ stock.
+
+ Need and justification
+ The manager needs a repeatable exception list to identify what requires replenishment. Processing each medicine
+ individually also demonstrates cursor-based report generation.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE PROCEDURE sp_low_stock_report()
+  BEGIN
+    DECLARE v_done BOOLEAN DEFAULT FALSE;
+    DECLARE v_id INT;
+    DECLARE v_name VARCHAR(120);
+    DECLARE v_qty BIGINT;
+    DECLARE v_reorder INT;
+    DECLARE cur_low CURSOR FOR
+       SELECT m.MedicineID, m.MedicineName,
+              COALESCE(SUM(CASE WHEN b.ExpiryDate >= CURDATE()
+                                THEN b.Quantity ELSE 0 END), 0) AS usable_qty,
+              m.ReorderLevel
+       FROM Medicine m LEFT JOIN Batch b ON b.MedicineID = m.MedicineID
+       GROUP BY m.MedicineID, m.MedicineName, m.ReorderLevel
+       HAVING usable_qty <= m.ReorderLevel
+       ORDER BY m.MedicineID;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+       DROP TEMPORARY TABLE IF EXISTS tmp_low_stock_report;
+       RESIGNAL;
+    END;
+    DROP TEMPORARY TABLE IF EXISTS tmp_low_stock_report;
+    CREATE TEMPORARY TABLE tmp_low_stock_report (
+       MedicineID INT, MedicineName VARCHAR(120),
+       UsableQuantity BIGINT, ReorderLevel INT
+    );
+    OPEN cur_low;
+    read_loop: LOOP
+       FETCH cur_low INTO v_id, v_name, v_qty, v_reorder;
+       IF v_done THEN LEAVE read_loop; END IF;
+       INSERT INTO tmp_low_stock_report
+         VALUES (v_id, v_name, v_qty, v_reorder);
+    END LOOP;
+    CLOSE cur_low;
+    SELECT * FROM tmp_low_stock_report ORDER BY MedicineID;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ The NOT FOUND handler ends the fetch loop. The SQLEXCEPTION exit handler drops the temporary report table and
+ RESIGNALs unexpected failures.
+
+ Execution
+  CALL sp_low_stock_report();
+
+ Expected output
+ Example: MedicineID | MedicineName | UsableQuantity | ReorderLevel. The Phase 3 sample batch currently stores 100 units; this report
+ therefore shows 100 and is not low against reorder level 20. Phase 3 sample sale history is not retroactively applied to stock. Actual rows
+ depend on current data.
+
+ Automation
+ The procedure replaces manually checking each medicine and batch against reorder thresholds.
+
+ Usefulness
+ A single repeatable report uses the same expiry and reorder logic for all medicines.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                     Page 3
+ 2. Cursor Program: Expiring Batch Review
+ Aim
+ Generate a row-by-row list of batches expiring within a chosen number of days, with medicine name and remaining quantity.
+
+ Need and justification
+ A pharmacy must review near-expiry stock for removal or timely action. The cursor processes matching batches while
+ keeping the report consistent.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE PROCEDURE sp_expiring_batch_report(IN p_days INT)
+  BEGIN
+    DECLARE v_done BOOLEAN DEFAULT FALSE;
+    DECLARE v_batch INT;
+    DECLARE v_number VARCHAR(60);
+    DECLARE v_medicine VARCHAR(120);
+    DECLARE v_expiry DATE;
+    DECLARE v_qty INT;
+    DECLARE cur_exp CURSOR FOR
+       SELECT b.BatchID, b.BatchNumber, m.MedicineName,
+              b.ExpiryDate, b.Quantity
+       FROM Batch b JOIN Medicine m ON m.MedicineID = b.MedicineID
+       WHERE b.ExpiryDate BETWEEN CURDATE()
+                               AND DATE_ADD(CURDATE(), INTERVAL p_days DAY)
+       ORDER BY b.ExpiryDate, b.BatchID;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION RESIGNAL;
+    IF p_days IS NULL OR p_days < 0 THEN
+       SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Review horizon must be zero or greater';
+    END IF;
+    DROP TEMPORARY TABLE IF EXISTS tmp_expiring_batches;
+    CREATE TEMPORARY TABLE tmp_expiring_batches (
+       BatchID INT, BatchNumber VARCHAR(60), MedicineName VARCHAR(120),
+       ExpiryDate DATE, Quantity INT
+    );
+    OPEN cur_exp;
+    read_loop: LOOP
+       FETCH cur_exp INTO v_batch, v_number, v_medicine, v_expiry, v_qty;
+       IF v_done THEN LEAVE read_loop; END IF;
+       INSERT INTO tmp_expiring_batches
+         VALUES (v_batch, v_number, v_medicine, v_expiry, v_qty);
+    END LOOP;
+    CLOSE cur_exp;
+    SELECT * FROM tmp_expiring_batches ORDER BY ExpiryDate, BatchID;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ NOT FOUND sets the loop flag when FETCH has no row. Invalid day ranges raise SQLSTATE 45000; the SQLEXCEPTION
+ handler propagates other database errors.
+
+ Execution
+  CALL sp_expiring_batch_report(90);
+
+ Expected output
+ Example output columns: BatchID | BatchNumber | MedicineName | ExpiryDate | Quantity. The sample batch PAR-2026-01 expires
+ 2027-12-31, so it appears only when within the requested horizon.
+
+ Automation
+ The report compiles soon-to-expire batches without staff checking every batch record manually.
+
+ Usefulness
+ Batch-level results help reduce expiry losses and support safer stock handling.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                        Page 4
+ 3. Stored Procedure: Record a Sale Line
+ Aim
+ Insert a sale line after validating its parent sale, medicine, batch match, expiry, and available quantity; return the generated
+ SaleItemID.
+
+ Need and justification
+ Recording a line requires several related checks and an insert. Centralizing them prevents repeated manual SQL and
+ ensures errors roll back cleanly.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE PROCEDURE sp_record_sale_line(
+    IN p_sale_id INT, IN p_medicine_id INT, IN p_batch_id INT,
+    IN p_quantity INT, IN p_selling_price DECIMAL(10,2),
+    OUT p_sale_item_id INT
+  )
+  BEGIN
+    DECLARE v_batch_medicine INT DEFAULT NULL;
+    DECLARE v_expiry DATE DEFAULT NULL;
+    DECLARE v_qty INT DEFAULT NULL;
+    DECLARE v_missing BOOLEAN DEFAULT FALSE;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+      ROLLBACK;
+      RESIGNAL;
+    END;
+    SET p_sale_item_id = NULL;
+    IF p_quantity IS NULL OR p_quantity <= 0
+        OR p_selling_price IS NULL OR p_selling_price <= 0 THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Sale quantity and price must be positive';
+    END IF;
+    START TRANSACTION;
+    SELECT MedicineID, ExpiryDate, Quantity
+      INTO v_batch_medicine, v_expiry, v_qty
+      FROM Batch WHERE BatchID = p_batch_id FOR UPDATE;
+    IF v_missing THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Batch does not exist';
+    END IF;
+    IF v_batch_medicine <> p_medicine_id THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Selected batch belongs to another medicine';
+    END IF;
+    IF v_expiry < CURDATE() THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Expired batch cannot be sold';
+    END IF;
+    IF v_qty < p_quantity THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Insufficient batch quantity';
+    END IF;
+    INSERT INTO SaleItem (SaleID, MedicineID, BatchID, Quantity, SellingPrice)
+      VALUES (p_sale_id, p_medicine_id, p_batch_id, p_quantity, p_selling_price);
+    SET p_sale_item_id = LAST_INSERT_ID();
+    COMMIT;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ An EXIT handler rolls back the active transaction and RESIGNALs the cause. Explicit SIGNAL checks reject invalid business
+ inputs; SELECT ... FOR UPDATE serializes batch changes.
+
+ Execution
+  CALL sp_record_sale_line(1, 1, 1, 2, 2.50, @new_line);
+  SELECT @new_line AS SaleItemID;
+
+ Expected output
+ For valid input, returns the inserted SaleItemID. The AFTER INSERT trigger reduces Batch.Quantity; starting from sample quantity 100 with
+ existing sample sale quantity 2, another 2-unit sale leaves 96. Invalid input raises SQLSTATE 45000 and rolls back.
+
+ Automation
+ Staff call one operation instead of manually checking stock, expiry, batch identity, and inserting the line.
+
+ Usefulness
+ Row locking plus the stock trigger protects inventory consistency when multiple sales run concurrently.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                 Page 5
+ 4. Stored Procedure: Receive a Purchase Line
+ Aim
+ Record a purchase item and add its received units to the matching medicine batch in one transaction.
+
+ Need and justification
+ Purchase lines and physical stock must remain synchronized. One routine applies the quantity change and line record
+ together.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE PROCEDURE sp_receive_purchase_line(
+    IN p_purchase_id INT, IN p_medicine_id INT, IN p_batch_id INT,
+    IN p_quantity INT, IN p_purchase_price DECIMAL(10,2),
+    OUT p_purchase_item_id INT
+  )
+  BEGIN
+    DECLARE v_batch_medicine INT DEFAULT NULL;
+    DECLARE v_missing BOOLEAN DEFAULT FALSE;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+      ROLLBACK;
+      RESIGNAL;
+    END;
+    SET p_purchase_item_id = NULL;
+    IF p_quantity IS NULL OR p_quantity <= 0
+        OR p_purchase_price IS NULL OR p_purchase_price <= 0 THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Received quantity and price must be positive';
+    END IF;
+    START TRANSACTION;
+    SELECT MedicineID INTO v_batch_medicine
+      FROM Batch WHERE BatchID = p_batch_id FOR UPDATE;
+    IF v_missing THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Batch does not exist';
+    END IF;
+    IF v_batch_medicine <> p_medicine_id THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Selected batch belongs to another medicine';
+    END IF;
+    INSERT INTO PurchaseItem
+      (PurchaseID, MedicineID, BatchID, Quantity, PurchasePrice)
+      VALUES (p_purchase_id, p_medicine_id, p_batch_id,
+               p_quantity, p_purchase_price);
+    SET p_purchase_item_id = LAST_INSERT_ID();
+    UPDATE Batch SET Quantity = Quantity + p_quantity
+      WHERE BatchID = p_batch_id;
+    COMMIT;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ An EXIT handler rolls back the active transaction and RESIGNALs the cause. Explicit SIGNAL checks reject invalid business
+ inputs; SELECT ... FOR UPDATE serializes batch changes.
+
+ Execution
+  CALL sp_receive_purchase_line(1, 1, 1, 10, 1.20, @purchase_line);
+  SELECT @purchase_line AS PurchaseItemID;
+  SELECT Quantity FROM Batch WHERE BatchID = 1;
+
+ Expected output
+ Returns the generated PurchaseItemID. The sample Batch quantity 100 becomes 110 after receiving 10; if starting after the sample sale,
+ current quantity may differ. Invalid input or a mismatched batch rolls back both changes.
+
+ Automation
+ Staff no longer need to separately insert purchase detail and update stock.
+
+ Usefulness
+ Transactional updates keep the purchase history and on-hand quantity aligned.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                Page 6
+ 5. Function: Calculate Sale Total
+ Aim
+ Return the total value of one sale as the sum of Quantity multiplied by SellingPrice for its SaleItem rows.
+
+ Need and justification
+ Sale.TotalAmount is a derived value in the project model. A function applies the same formula wherever a total is needed.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE FUNCTION fn_sale_total(p_sale_id INT)
+  RETURNS DECIMAL(12,2)
+  READS SQL DATA
+  BEGIN
+    DECLARE v_total DECIMAL(12,2) DEFAULT 0.00;
+    DECLARE v_found_sale INT DEFAULT NULL;
+    DECLARE v_missing BOOLEAN DEFAULT FALSE;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION RESIGNAL;
+    IF p_sale_id IS NULL OR p_sale_id <= 0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'SaleID must be a positive identifier';
+    END IF;
+    SELECT SaleID INTO v_found_sale FROM Sale WHERE SaleID = p_sale_id;
+    IF v_missing THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Sale does not exist';
+    END IF;
+    SELECT COALESCE(SUM(Quantity * SellingPrice), 0.00)
+      INTO v_total FROM SaleItem WHERE SaleID = p_sale_id;
+    RETURN v_total;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ A NOT FOUND handler detects missing SELECT ... INTO results; invalid identifiers raise SQLSTATE 45000. The
+ SQLEXCEPTION handler propagates database errors to the caller.
+
+ Execution
+  SELECT fn_sale_total(1) AS SaleTotal;
+
+ Expected output
+ With the Phase 3 sample sale line (2 × 2.50), the result is 5.00. A valid sale with no detail lines returns 0.00. An unknown SaleID or
+ non-positive input raises SQLSTATE 45000.
+
+ Automation
+ The cashier or report query can calculate totals without manual arithmetic or duplicated expressions.
+
+ Usefulness
+ The total is derived from current line items, so it cannot become stale in a stored header field.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                    Page 7
+ 6. Function: Classify Medicine Stock
+ Aim
+ Return Out of Stock, Low Stock, Available, or Expired for a medicine using its eligible batches and ReorderLevel.
+
+ Need and justification
+ Staff need one consistent stock label for lookups and reports. The function codifies expiry exclusion and the project reorder
+ rule.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE FUNCTION fn_medicine_stock_status(p_medicine_id INT)
+  RETURNS VARCHAR(20)
+  READS SQL DATA
+  BEGIN
+    DECLARE v_reorder INT DEFAULT NULL;
+    DECLARE v_usable BIGINT DEFAULT 0;
+    DECLARE v_any_batch INT DEFAULT 0;
+    DECLARE v_missing BOOLEAN DEFAULT FALSE;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = TRUE;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION RESIGNAL;
+    IF p_medicine_id IS NULL OR p_medicine_id <= 0 THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'MedicineID must be a positive identifier';
+    END IF;
+    SELECT ReorderLevel INTO v_reorder
+      FROM Medicine WHERE MedicineID = p_medicine_id;
+    IF v_missing THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Medicine does not exist';
+    END IF;
+    SELECT COALESCE(SUM(CASE WHEN ExpiryDate >= CURDATE()
+                              THEN Quantity ELSE 0 END), 0), COUNT(*)
+      INTO v_usable, v_any_batch
+      FROM Batch WHERE MedicineID = p_medicine_id;
+    IF v_usable = 0 AND v_any_batch > 0 THEN
+      RETURN 'Expired';
+    ELSEIF v_usable = 0 THEN
+      RETURN 'Out of Stock';
+    ELSEIF v_usable <= v_reorder THEN
+      RETURN 'Low Stock';
+    ELSE
+      RETURN 'Available';
+    END IF;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ A NOT FOUND handler detects missing SELECT ... INTO results; invalid identifiers raise SQLSTATE 45000. The
+ SQLEXCEPTION handler propagates database errors to the caller.
+
+ Execution
+  SELECT MedicineID, MedicineName, fn_medicine_stock_status(MedicineID) AS StockStatus
+  FROM Medicine;
+
+ Expected output
+ The Phase 3 sample batch stores 100 unexpired units and reorder level 20, so it returns Available. Phase 3 sample sale history is not
+ retroactively applied to stock. Missing MedicineID raises SQLSTATE 45000.
+
+ Automation
+ The status is computed on demand for screens and reports, removing repeated manual interpretation.
+
+ Usefulness
+ The same threshold and expiry rules produce consistent stock labels throughout the system.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                   Page 8
+ 7. Trigger: Validate and Deduct Sold Stock
+ Aim
+ Before a SaleItem is inserted, verify that medicine and batch agree, the batch is unexpired, and sufficient stock exists; after
+ insertion, deduct the sold quantity.
+
+ Need and justification
+ Every insert path must respect pharmacy sales rules. One BEFORE INSERT trigger validates a sale line and deducts its
+ stock, including direct SQL inserts outside the sale procedure.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE TRIGGER trg_sale_item_before_insert
+  BEFORE INSERT ON SaleItem
+  FOR EACH ROW
+  BEGIN
+    DECLARE v_medicine INT DEFAULT NULL;
+    DECLARE v_expiry DATE DEFAULT NULL;
+    DECLARE v_quantity INT DEFAULT NULL;
+    DECLARE v_missing BOOLEAN DEFAULT FALSE;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing = TRUE;
+    SELECT MedicineID, ExpiryDate, Quantity
+      INTO v_medicine, v_expiry, v_quantity
+      FROM Batch WHERE BatchID = NEW.BatchID FOR UPDATE;
+    IF v_missing THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Batch does not exist';
+    END IF;
+    IF NEW.Quantity IS NULL OR NEW.Quantity <= 0
+        OR NEW.SellingPrice IS NULL OR NEW.SellingPrice <= 0 THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Sale quantity and price must be positive';
+    END IF;
+    IF v_medicine <> NEW.MedicineID THEN
+      SIGNAL SQLSTATE '45000'
+         SET MESSAGE_TEXT = 'Batch and sale medicine do not match';
+    END IF;
+    IF v_expiry < CURDATE() THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Expired batch cannot be sold';
+    END IF;
+    IF v_quantity < NEW.Quantity THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient stock';
+    END IF;
+    UPDATE Batch SET Quantity = Quantity - NEW.Quantity
+      WHERE BatchID = NEW.BatchID;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ The triggers raise SQLSTATE 45000 for invalid or inconsistent values. The sale trigger also has a NOT FOUND handler for
+ an unknown batch; a failed insert rolls back its stock update with the statement.
+
+ Execution
+  -- Demonstration using the existing sample Sale, Medicine, and Batch:
+  INSERT INTO SaleItem (SaleID, MedicineID, BatchID, Quantity, SellingPrice)
+  VALUES (1, 1, 1, 1, 2.50);
+  SELECT Quantity FROM Batch WHERE BatchID = 1;
+
+ Expected output
+ A valid one-unit insert succeeds and automatically subtracts 1 from Batch.Quantity (the sample quantity 100 becomes 99). An expired batch,
+ mismatched MedicineID, non-positive line, or quantity above stock is rejected with SQLSTATE 45000.
+
+ Automation
+ The BEFORE INSERT trigger validates the line and deducts stock as part of the insert statement, including direct SQL inserts outside the sale
+ procedure.
+
+ Usefulness
+ It enforces core business rules centrally and prevents negative or expired stock sales.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                   Page 9
+ 8. Trigger: Validate Batch Updates
+ Aim
+ Before a Batch row is updated, reject invalid dates or negative quantities and prevent the medicine identity from changing
+ after transaction lines reference that batch.
+
+ Need and justification
+ Batch facts determine expiry and stock eligibility. Validating updates prevents inconsistent history and accidental edits that
+ would invalidate sale or purchase references.
+
+ Complete MySQL code
+  DELIMITER $$
+  CREATE TRIGGER trg_batch_before_update
+  BEFORE UPDATE ON Batch
+  FOR EACH ROW
+  BEGIN
+    DECLARE v_used INT DEFAULT 0;
+    IF NEW.Quantity IS NULL OR NEW.Quantity < 0 THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Batch quantity cannot be negative';
+    END IF;
+    IF NEW.ExpiryDate <= NEW.ManufactureDate THEN
+      SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Expiry must follow manufacture date';
+    END IF;
+    IF NEW.MedicineID <> OLD.MedicineID THEN
+      SELECT (SELECT COUNT(*) FROM SaleItem WHERE BatchID = OLD.BatchID)
+            + (SELECT COUNT(*) FROM PurchaseItem WHERE BatchID = OLD.BatchID)
+        INTO v_used;
+      IF v_used > 0 THEN
+        SIGNAL SQLSTATE '45000'
+          SET MESSAGE_TEXT = 'Cannot reassign a batch used in transactions';
+      END IF;
+    END IF;
+  END$$
+  DELIMITER ;
+
+ Exception handling
+ The triggers raise SQLSTATE 45000 for invalid or inconsistent values. The sale trigger also has a NOT FOUND handler for
+ an unknown batch; a failed insert rolls back its stock update with the statement.
+
+ Execution
+  -- Valid update: change quantity to a non-negative value
+  UPDATE Batch SET Quantity = Quantity WHERE BatchID = 1;
+  -- Expected rejection: UPDATE Batch SET Quantity = -1 WHERE BatchID = 1;
+  -- Expected rejection when transaction lines reference the batch:
+  -- UPDATE Batch SET MedicineID = 2 WHERE BatchID = 1;
+
+ Expected output
+ The first update succeeds if the existing batch dates are valid. Negative quantity, expiry on/before manufacture, or reassigning a referenced
+ batch raises SQLSTATE 45000.
+
+ Automation
+ Staff and direct SQL writes are checked automatically before a batch change is saved.
+
+ Usefulness
+ The trigger preserves non-negative inventory, valid date order, and the historical link between batches and transaction lines.
+
+
+
+
+PHARMACY INVENTORY & SALES MANAGEMENT SYSTEM | PHASE 4                                                                                   Page 10
+
